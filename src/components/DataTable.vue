@@ -1,6 +1,6 @@
 <script lang="ts" setup>
-import { nextTick, ref } from "vue";
-import { Filter, X } from "@lucide/vue";
+import { computed, nextTick, reactive, ref } from "vue";
+import { ArrowDown, ArrowUp, Filter, X } from "@lucide/vue";
 import Button from "./Button.vue";
 import type {
   DataTableColumn,
@@ -17,30 +17,102 @@ const props = withDefaults(
     sortKey?: string;
     sortOrder?: DataTableSortOrder;
     filters?: Record<string, string>;
+    clientSide?: boolean;
+    defaultSortKey?: string;
+    defaultSortOrder?: DataTableSortOrder;
+    externalFilter?: boolean;
+    showEmptyRow?: boolean;
   }>(),
   {
     emptyText: "表示するデータがありません。",
     sortKey: "",
     sortOrder: "asc",
     filters: () => ({}),
+    clientSide: false,
+    defaultSortKey: "",
+    defaultSortOrder: "asc",
+    externalFilter: false,
+    showEmptyRow: true,
   }
 );
 
 const emit = defineEmits<{
   sort: [key: string];
   filter: [key: string, value: string];
+  openFilter: [key: string];
   rowSelected: [key: string | number];
 }>();
+
+const internalSortKey = ref(props.defaultSortKey);
+const internalSortOrder = ref<DataTableSortOrder>(props.defaultSortOrder);
+const internalFilters = reactive<Record<string, string>>({});
+
+const activeSortKey = computed(() =>
+  props.clientSide ? internalSortKey.value : props.sortKey
+);
+const activeSortOrder = computed(() =>
+  props.clientSide ? internalSortOrder.value : props.sortOrder
+);
+const activeFilters = computed(() =>
+  props.clientSide ? internalFilters : props.filters
+);
 
 const editingColumn = ref<DataTableColumn | null>(null);
 const draftFilterValue = ref("");
 const modalInputRef = ref<HTMLInputElement | null>(null);
 
-const isFiltered = (key: string) => Boolean((props.filters[key] ?? "").trim());
+const isFiltered = (column: DataTableColumn) =>
+  Boolean(column.filtered || (activeFilters.value[column.key] ?? "").trim());
+
+const displayRows = computed(() => {
+  if (!props.clientSide) {
+    return props.rows;
+  }
+
+  const filtered = props.rows.filter((row) =>
+    props.columns.every((col) => {
+      if (!col.filterable) return true;
+      const keyword = (internalFilters[col.key] ?? "").trim().toLowerCase();
+      if (!keyword) return true;
+      const value = String(row.cells[col.key] ?? "").toLowerCase();
+      return value.includes(keyword);
+    })
+  );
+
+  const key = internalSortKey.value;
+  if (!key) return filtered;
+
+  const order = internalSortOrder.value === "asc" ? 1 : -1;
+  return [...filtered].sort((a, b) => {
+    const va = a.cells[key];
+    const vb = b.cells[key];
+    if (typeof va === "number" && typeof vb === "number") {
+      return (va - vb) * order;
+    }
+    return String(va ?? "").localeCompare(String(vb ?? ""), "ja") * order;
+  });
+});
+
+const onSortClick = (column: DataTableColumn) => {
+  if (!column.sortable) return;
+  if (props.clientSide) {
+    if (internalSortKey.value === column.key) {
+      internalSortOrder.value = internalSortOrder.value === "asc" ? "desc" : "asc";
+    } else {
+      internalSortKey.value = column.key;
+      internalSortOrder.value = "asc";
+    }
+  }
+  emit("sort", column.key);
+};
 
 const openFilterModal = async (column: DataTableColumn) => {
+  if (props.externalFilter) {
+    emit("openFilter", column.key);
+    return;
+  }
   editingColumn.value = column;
-  draftFilterValue.value = props.filters[column.key] ?? "";
+  draftFilterValue.value = activeFilters.value[column.key] ?? "";
   await nextTick();
   modalInputRef.value?.focus();
 };
@@ -51,19 +123,31 @@ const closeFilterModal = () => {
 
 const applyFilter = () => {
   if (!editingColumn.value) return;
-  emit("filter", editingColumn.value.key, draftFilterValue.value.trim());
+  const val = draftFilterValue.value.trim();
+  if (props.clientSide) {
+    internalFilters[editingColumn.value.key] = val;
+  }
+  emit("filter", editingColumn.value.key, val);
   closeFilterModal();
 };
 
 const clearFilter = () => {
   if (!editingColumn.value) return;
+  if (props.clientSide) {
+    internalFilters[editingColumn.value.key] = "";
+  }
   emit("filter", editingColumn.value.key, "");
   closeFilterModal();
 };
 
 const sortDirection = (key: string) => {
-  if (props.sortKey !== key) return "none";
-  return props.sortOrder === "asc" ? "ascending" : "descending";
+  if (activeSortKey.value !== key) return "none";
+  return activeSortOrder.value === "asc" ? "ascending" : "descending";
+};
+
+const formatHeaderLines = (label: string): string[] => {
+  if (!label) return [];
+  return label.split(/[\n_\uFF3F]/);
 };
 
 const columnClass = (key: string) =>
@@ -75,10 +159,15 @@ const columnClass = (key: string) =>
     <table class="ui-data-table">
       <thead>
         <tr>
+          <slot name="prepend-columns-header" />
           <th
             v-for="column in columns"
             :key="column.key"
-            :class="[`is-${column.align ?? 'left'}`, columnClass(column.key)]"
+            :class="[
+              `is-${column.align ?? 'left'}`,
+              columnClass(column.key),
+              column.headerClass,
+            ]"
             :aria-sort="sortDirection(column.key)"
           >
             <div class="th-content">
@@ -86,20 +175,29 @@ const columnClass = (key: string) =>
                 v-if="column.sortable"
                 type="button"
                 class="sort-button"
-                @click="emit('sort', column.key)"
+                @click="onSortClick(column)"
               >
-                {{ column.label }}
-                <span v-if="sortKey === column.key" aria-hidden="true">
-                  {{ sortOrder === "asc" ? "↑" : "↓" }}
+                <span class="th-title">
+                  <template v-for="(line, idx) in formatHeaderLines(column.label)" :key="idx">
+                    <span v-if="idx > 0"><br /></span>{{ line }}
+                  </template>
+                </span>
+                <span v-if="activeSortKey === column.key" class="sort-icon" aria-hidden="true">
+                  <ArrowUp v-if="activeSortOrder === 'asc'" :size="14" />
+                  <ArrowDown v-else :size="14" />
                 </span>
               </button>
-              <span v-else>{{ column.label }}</span>
+              <span v-else class="th-title">
+                <template v-for="(line, idx) in formatHeaderLines(column.label)" :key="idx">
+                  <span v-if="idx > 0"><br /></span>{{ line }}
+                </template>
+              </span>
 
               <button
                 v-if="column.filterable"
                 type="button"
                 class="filter-toggle-button"
-                :class="{ active: isFiltered(column.key) }"
+                :class="{ active: isFiltered(column) }"
                 :aria-label="`${column.label}のフィルタ`"
                 title="フィルタ設定"
                 @click.stop="openFilterModal(column)"
@@ -108,19 +206,35 @@ const columnClass = (key: string) =>
               </button>
             </div>
           </th>
-          <th v-if="selectLabel" class="is-center">{{ selectLabel }}</th>
+          <th v-if="selectLabel" class="is-center col-action">{{ selectLabel }}</th>
+          <slot name="append-columns-header" />
         </tr>
       </thead>
       <tbody>
-        <tr v-for="row in rows" :key="row.key">
+        <slot name="prepend-rows" />
+        <tr v-for="(row, rowIndex) in displayRows" :key="row.key" :class="row.rowClass">
+          <slot name="prepend-columns" :row="row" :rowIndex="rowIndex" />
           <td
             v-for="column in columns"
             :key="column.key"
-            :class="[`is-${column.align ?? 'left'}`, columnClass(column.key)]"
+            :class="[
+              `is-${column.align ?? 'left'}`,
+              columnClass(column.key),
+              column.cellClass,
+              row.cellClasses?.[column.key],
+            ]"
           >
-            {{ row.cells[column.key] ?? "" }}
+            <slot
+              name="cell"
+              :row="row"
+              :column="column"
+              :value="row.cells[column.key]"
+              :rowIndex="rowIndex"
+            >
+              {{ row.cells[column.key] ?? "" }}
+            </slot>
           </td>
-          <td v-if="selectLabel" class="is-center">
+          <td v-if="selectLabel" class="is-center col-action">
             <button
               type="button"
               class="select-button"
@@ -129,8 +243,9 @@ const columnClass = (key: string) =>
               {{ selectLabel }}
             </button>
           </td>
+          <slot name="append-columns" :row="row" :rowIndex="rowIndex" />
         </tr>
-        <tr v-if="rows.length === 0">
+        <tr v-if="showEmptyRow && displayRows.length === 0">
           <td :colspan="columns.length + (selectLabel ? 1 : 0)" class="empty-cell">
             {{ emptyText }}
           </td>
@@ -201,8 +316,8 @@ const columnClass = (key: string) =>
   }
 
   th {
-    background: var(--ui-bg-sub, #eeffee);
-    color: var(--ui-text-sub, #666666);
+    background: var(--ui-table-header-bg, var(--ui-bg-sub, #eeffee));
+    color: var(--ui-table-header-text, var(--ui-text-sub, #666666));
     font-weight: 600;
     white-space: nowrap;
   }
@@ -226,6 +341,11 @@ const columnClass = (key: string) =>
     vertical-align: middle;
   }
 
+  .th-title {
+    display: inline-block;
+    line-height: 1.2;
+  }
+
   .sort-button {
     display: inline-flex;
     align-items: center;
@@ -238,6 +358,13 @@ const columnClass = (key: string) =>
     cursor: pointer;
   }
 
+  .sort-icon {
+    display: inline-flex;
+    align-items: center;
+    color: var(--ui-table-header-icon, var(--ui-primary, #974545));
+    flex-shrink: 0;
+  }
+
   .filter-toggle-button {
     display: inline-flex;
     align-items: center;
@@ -246,21 +373,21 @@ const columnClass = (key: string) =>
     border: 1px solid transparent;
     border-radius: 3px;
     background: transparent;
-    color: var(--ui-text-sub, #666666);
+    color: var(--ui-table-header-icon, var(--ui-text-sub, #666666));
     cursor: pointer;
     transition: all 0.15s ease-in-out;
     flex-shrink: 0;
 
     &:hover {
-      color: var(--ui-primary, #974545);
-      border-color: var(--ui-border, #cccccc);
-      background: var(--ui-btn-sub-bg, #ffffff);
+      color: var(--ui-table-header-icon-hover, var(--ui-primary, #974545));
+      border-color: var(--ui-table-header-icon-hover-border, var(--ui-border, #cccccc));
+      background: var(--ui-table-header-icon-hover-bg, var(--ui-btn-sub-bg, #ffffff));
     }
 
     &.active {
-      color: var(--ui-btn-main-font, #ffffff);
-      background: var(--ui-primary, #974545);
-      border-color: var(--ui-primary, #974545);
+      color: var(--ui-table-header-filter-active-text, var(--ui-btn-main-font, #ffffff));
+      background: var(--ui-table-header-filter-active-bg, var(--ui-primary, #974545));
+      border-color: var(--ui-table-header-filter-active-bg, var(--ui-primary, #974545));
     }
   }
 
