@@ -27,13 +27,23 @@ export default defineConfig({
       cssFileName: "web-ui",
     },
     rollupOptions: {
-      external: ["vue", "luxon", "@lucide/vue"],
+      external: [
+        "vue",
+        "luxon",
+        "@lucide/vue",
+        "@vuepic/vue-datepicker",
+        "v3-infinite-loading",
+        "vue-final-modal",
+      ],
       output: {
         exports: "named",
         globals: {
           vue: "Vue",
           luxon: "luxon",
           "@lucide/vue": "LucideVue",
+          "@vuepic/vue-datepicker": "VueDatePicker",
+          "v3-infinite-loading": "InfiniteLoading",
+          "vue-final-modal": "VueFinalModal",
         },
       },
     },
