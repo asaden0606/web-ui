@@ -24,6 +24,7 @@ export { default as ModalSlot } from "./components/ModalSlot.vue";
 export { default as ReadMore } from "./components/ReadMore.vue";
 export { default as DataTable } from "./components/DataTable.vue";
 export { default as MessageCard } from "./components/MessageCard.vue";
+export { default as MessageEditor } from "./components/MessageEditor.vue";
 
 export type { CardVariant } from "./components/Card.vue";
 export type {
@@ -32,6 +33,7 @@ export type {
   DataTableRow,
   DataTableSortOrder,
 } from "./types/DataTable";
+export type { MessageEditorAttachment } from "./types/MessageEditor";
 export type { ActionMenuItem } from "./components/ActionMenu.vue";
 export type { DropdownOption } from "./components/Dropdown.vue";
 export type { ProgressBarVariant } from "./components/ProgressBar.vue";
