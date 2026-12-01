@@ -4,7 +4,7 @@ import { renderToString } from "vue/server-renderer";
 import DataTable from "../../src/components/DataTable.vue";
 
 describe("DataTable", () => {
-  it("renders configured columns, filters, rows, and selection action", async () => {
+  it("renders configured columns, active filter button, rows, and selection action", async () => {
     const html = await renderToString(
       createSSRApp({
         render: () =>
@@ -23,12 +23,28 @@ describe("DataTable", () => {
     );
 
     expect(html).toContain("タイトル");
-    expect(html).toContain('aria-label="タイトルで絞り込み"');
-    expect(html).toContain('value="質問"');
+    expect(html).toContain('aria-label="タイトルのフィルタ"');
+    expect(html).toContain("active filter-toggle-button");
     expect(html).toContain("質問");
     expect(html).toContain("3");
     expect(html).toContain("詳細");
     expect(html).toContain("↓");
+  });
+
+  it("does not render filter modal by default when no column is selected", async () => {
+    const html = await renderToString(
+      createSSRApp({
+        render: () =>
+          h(DataTable, {
+            columns: [{ key: "title", label: "タイトル", filterable: true }],
+            rows: [{ key: 1, cells: { title: "テスト" } }],
+            filters: {},
+          }),
+      })
+    );
+
+    expect(html).toContain('aria-label="タイトルのフィルタ"');
+    expect(html).not.toContain("ui-filter-modal-backdrop");
   });
 
   it("renders an empty-state row spanning data and action columns", async () => {
