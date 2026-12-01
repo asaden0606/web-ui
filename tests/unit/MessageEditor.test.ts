@@ -50,4 +50,21 @@ describe("MessageEditor", () => {
     expect(html).toContain("本文");
     expect(html).not.toContain('type="file"');
   });
+
+  it("renders collapsible attachment toggle when collapsibleAttachments is true", async () => {
+    const html = await renderToString(
+      createSSRApp({
+        render: () =>
+          h(MessageEditor, {
+            text: "本文",
+            attachments: [{ label: "ファイル1" }],
+            collapsibleAttachments: true,
+            attachmentToggleLabel: "ファイルを添付する",
+          }),
+      })
+    );
+
+    expect(html).toContain("ファイルを添付する");
+    expect(html).not.toContain('type="file"');
+  });
 });

@@ -1,7 +1,7 @@
 <script lang="ts" setup>
 import { ref } from 'vue';
 
-export type CardVariant = 'default' | 'setting' | 'danger' | 'compact' | 'plain';
+export type CardVariant = 'default' | 'setting' | 'danger' | 'compact' | 'plain' | 'white';
 
 const props = withDefaults(
   defineProps<{
@@ -84,6 +84,13 @@ const toggleExpand = () => {
     border: 1px solid var(--ui-border-green, #c2e6c2);
     border-radius: 8px;
     padding: 0.9rem 1.1rem;
+  }
+
+  &.variant-white {
+    background-color: var(--ui-bg, #ffffff);
+    border: 1px solid var(--ui-border-green, #c2e6c2);
+    border-radius: 8px;
+    padding: 1.2rem;
   }
 
   &.variant-setting,

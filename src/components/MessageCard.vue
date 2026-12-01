@@ -1,6 +1,12 @@
 <script lang="ts" setup>
-import { computed } from "vue";
+import { computed, ref, watch } from "vue";
 import AttachFile from "./AttachFile.vue";
+import Button from "./Button.vue";
+import MenuHamburger from "./MenuHamburger.vue";
+import MessageEditor from "./MessageEditor.vue";
+import SendButton from "./SendButton.vue";
+import type { HamburgerItem } from "../types/HamburgerItem";
+import type { MessageEditorAttachment } from "../types/MessageEditor";
 
 interface MessagePart {
   type: "text" | "link";
@@ -14,12 +20,104 @@ const props = withDefaults(
     text: string;
     attachments?: string[];
     highlighted?: boolean;
+    canEdit?: boolean;
+    canDelete?: boolean;
+    editLabel?: string;
+    deleteLabel?: string;
+    editAttachments?: MessageEditorAttachment[];
+    attachmentsLabel?: string;
+    minEditHeight?: string;
+    requireText?: boolean;
+    saveLabel?: string;
+    cancelLabel?: string;
   }>(),
   {
     attachments: () => [],
     highlighted: false,
+    canEdit: false,
+    canDelete: false,
+    editLabel: "Edit",
+    deleteLabel: "Delete",
+    editAttachments: () => [],
+    attachmentsLabel: "添付ファイル",
+    minEditHeight: "5em",
+    requireText: true,
+    saveLabel: "保存",
+    cancelLabel: "キャンセル",
   }
 );
+
+const emit = defineEmits<{
+  save: [payload: { text: string; attachments: MessageEditorAttachment[] }, finish: () => void];
+  remove: [];
+}>();
+
+const isEditing = ref(false);
+const draftText = ref(props.text);
+const draftAttachments = ref<MessageEditorAttachment[]>(
+  props.editAttachments.map((attachment) => ({ ...attachment }))
+);
+
+watch(
+  () => props.text,
+  (nextText) => {
+    draftText.value = nextText;
+  },
+  { immediate: true }
+);
+
+watch(
+  () => props.editAttachments,
+  (nextAttachments) => {
+    draftAttachments.value = nextAttachments.map((attachment) => ({ ...attachment }));
+  }
+);
+
+const hamburgerItems = computed<HamburgerItem[]>(() => {
+  const items: HamburgerItem[] = [];
+  if (props.canEdit) {
+    items.push({ key: "edit", view: props.editLabel });
+  }
+  if (props.canDelete) {
+    items.push({ key: "delete", view: props.deleteLabel });
+  }
+  return items;
+});
+
+const canSave = computed(() => !props.requireText || Boolean(draftText.value));
+
+const startEdit = () => {
+  draftText.value = props.text;
+  draftAttachments.value = props.editAttachments.map((attachment) => ({
+    ...attachment,
+    file: undefined,
+  }));
+  isEditing.value = true;
+};
+
+const cancelEdit = () => {
+  isEditing.value = false;
+};
+
+const saveEdit = (finish: () => void) => {
+  isEditing.value = false;
+  emit(
+    "save",
+    {
+      text: draftText.value,
+      attachments: draftAttachments.value,
+    },
+    finish
+  );
+};
+
+const onSelectedHamburger = (selected: string) => {
+  if (selected === "edit") {
+    startEdit();
+  } else if (selected === "delete") {
+    emit("remove");
+  }
+};
 
 const messageParts = computed<MessagePart[]>(() => {
   const parts: MessagePart[] = [];
@@ -48,27 +146,50 @@ const messageParts = computed<MessagePart[]>(() => {
       <span class="author">{{ author }}</span>
       <div class="header-actions">
         <time>{{ timeLabel }}</time>
-        <slot name="actions" />
+        <slot name="actions">
+          <MenuHamburger
+            v-if="hamburgerItems.length > 0"
+            :items="hamburgerItems"
+            @selected="onSelectedHamburger"
+          />
+        </slot>
       </div>
     </header>
     <div class="message-body">
-      <p class="message-text">
-        <template v-for="(part, index) in messageParts" :key="index">
-          <a
-            v-if="part.type === 'link'"
-            :href="part.text"
-            target="_blank"
-            rel="noopener noreferrer"
-          >{{ part.text }}</a>
-          <span v-else>{{ part.text }}</span>
-        </template>
-      </p>
-      <AttachFile
-        v-for="(attachment, index) in attachments"
-        :key="index"
-        class="attachment"
-        :link="attachment"
-      />
+      <div v-if="isEditing" class="message-edit-area">
+        <MessageEditor
+          v-model:text="draftText"
+          v-model:attachments="draftAttachments"
+          :minHeight="minEditHeight"
+        >
+          <template v-if="attachmentsLabel" #attachments-label>
+            <label class="edit-attachments-label">{{ attachmentsLabel }}</label>
+          </template>
+        </MessageEditor>
+        <div class="edit-actions">
+          <Button :isPrimary="false" :text="cancelLabel" @click="cancelEdit" />
+          <SendButton :isOk="canSave" :text="saveLabel" @click="saveEdit" />
+        </div>
+      </div>
+      <template v-else>
+        <p class="message-text">
+          <template v-for="(part, index) in messageParts" :key="index">
+            <a
+              v-if="part.type === 'link'"
+              :href="part.text"
+              target="_blank"
+              rel="noopener noreferrer"
+            >{{ part.text }}</a>
+            <span v-else>{{ part.text }}</span>
+          </template>
+        </p>
+        <AttachFile
+          v-for="(attachment, index) in attachments"
+          :key="index"
+          class="attachment"
+          :link="attachment"
+        />
+      </template>
     </div>
   </article>
 </template>
@@ -125,6 +246,21 @@ const messageParts = computed<MessagePart[]>(() => {
 
   .attachment {
     margin-right: 1rem;
+  }
+
+  .edit-attachments-label {
+    display: block;
+    margin-bottom: 0.4rem;
+    font-size: 0.85rem;
+    color: var(--ui-text-sub, #666666);
+  }
+
+  .edit-actions {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 0.6em;
+    margin-top: 1em;
   }
 }
 </style>

@@ -1,4 +1,7 @@
 <script lang="ts" setup>
+import { computed, ref, watch } from "vue";
+import { ChevronDown, ChevronUp, Paperclip } from "@lucide/vue";
+import Button from "./Button.vue";
 import FlextextArea from "./FlextextArea.vue";
 import FileUpload from "./FileUpload.vue";
 import AttachFile from "./AttachFile.vue";
@@ -11,12 +14,16 @@ const props = withDefaults(
     placeholder?: string;
     minHeight?: string;
     showAttachments?: boolean;
+    collapsibleAttachments?: boolean;
+    attachmentToggleLabel?: string;
   }>(),
   {
     attachments: () => [],
     placeholder: "",
     minHeight: "5em",
     showAttachments: true,
+    collapsibleAttachments: false,
+    attachmentToggleLabel: "ファイルを添付する",
   }
 );
 
@@ -24,6 +31,25 @@ const emit = defineEmits<{
   "update:text": [text: string];
   "update:attachments": [attachments: MessageEditorAttachment[]];
 }>();
+
+const attachmentsExpanded = ref(false);
+
+const attachedCount = computed(
+  () => props.attachments.filter((attachment) => Boolean(attachment.file)).length
+);
+
+const isAttachmentsVisible = computed(() =>
+  props.collapsibleAttachments ? attachmentsExpanded.value : props.showAttachments
+);
+
+watch(
+  () => props.attachments,
+  (next) => {
+    if (props.collapsibleAttachments && next.every((attachment) => !attachment.file && !attachment.previewUrl)) {
+      attachmentsExpanded.value = false;
+    }
+  }
+);
 
 const onSelectAttachment = (index: number, file: File | undefined) => {
   emit(
@@ -49,8 +75,21 @@ const onSelectAttachment = (index: number, file: File | undefined) => {
       />
     </div>
     <div class="attachments">
-      <slot name="attachments-label" />
-      <div v-if="showAttachments" class="attachment-box">
+      <slot name="attachments-label">
+        <div v-if="collapsibleAttachments && attachments.length > 0" class="attachment-toggle">
+          <Button
+            :isPrimary="false"
+            :icon="Paperclip"
+            @click="attachmentsExpanded = !attachmentsExpanded"
+          >
+            <span>{{ attachmentToggleLabel }}</span>
+            <span v-if="attachedCount > 0" class="badge-count">({{ attachedCount }}件選択中)</span>
+            <ChevronUp v-if="attachmentsExpanded" class="arrow-icon" />
+            <ChevronDown v-else class="arrow-icon" />
+          </Button>
+        </div>
+      </slot>
+      <div v-if="isAttachmentsVisible" class="attachment-box">
         <div
           v-for="(attachment, index) in attachments"
           :key="attachment.label ?? index"
@@ -98,6 +137,20 @@ const onSelectAttachment = (index: number, file: File | undefined) => {
     }
   }
 
+  .attachment-toggle {
+    margin-bottom: 0.5rem;
+
+    .badge-count {
+      color: var(--ui-primary, #974545);
+      font-weight: bold;
+    }
+
+    .arrow-icon {
+      width: 1em;
+      height: 1em;
+    }
+  }
+
   .attachment-box {
     display: flex;
     flex-direction: column;
@@ -105,7 +158,7 @@ const onSelectAttachment = (index: number, file: File | undefined) => {
     padding: 0.75em 1em;
     border: 1px dashed var(--ui-border, #cccccc);
     border-radius: 6px;
-    background: var(--ui-bg-sub, #f3f4f6);
+    background: var(--ui-editor-attachment-bg, var(--ui-bg-light, #f3f4f6));
   }
 
   .file-item {

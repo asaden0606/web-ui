@@ -31,4 +31,22 @@ describe("MessageCard", () => {
     expect(html).toContain("file.png");
     expect(html).toContain("is-highlighted");
   });
+
+  it("renders built-in hamburger menu when canEdit or canDelete is true", async () => {
+    const html = await renderToString(
+      createSSRApp({
+        render: () =>
+          h(MessageCard, {
+            author: "投稿者",
+            timeLabel: "2026-12-01 12:30:00",
+            text: "本文",
+            canEdit: true,
+            canDelete: true,
+          }),
+      })
+    );
+
+    expect(html).toContain("menu-hamburger");
+    expect(html).toContain("メニューを開く");
+  });
 });
