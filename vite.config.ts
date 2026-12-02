@@ -1,4 +1,4 @@
-﻿import vue from "@vitejs/plugin-vue";
+import vue from "@vitejs/plugin-vue";
 import { defineConfig } from "vite";
 import path from "path";
 import dts from "vite-plugin-dts";
@@ -29,6 +29,7 @@ export default defineConfig({
     rollupOptions: {
       external: [
         "vue",
+        "axios",
         "luxon",
         "@lucide/vue",
         "@vuepic/vue-datepicker",
@@ -39,6 +40,7 @@ export default defineConfig({
         exports: "named",
         globals: {
           vue: "Vue",
+          axios: "axios",
           luxon: "luxon",
           "@lucide/vue": "LucideVue",
           "@vuepic/vue-datepicker": "VueDatePicker",

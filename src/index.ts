@@ -51,6 +51,17 @@ export type { NavMenuSupport } from "./types/NavMenuSupport";
 export type { SwitchFilterItem } from "./types/SwitchFilterItem";
 
 export { default as Arrays } from "./utils/Arrays";
+export { fallbackCopy, copyTextToClipboard } from "./utils/ClipboardUtils";
+export { toDateText, formatDateLabel } from "./utils/DateText";
 export { default as DateUtils } from "./utils/DateUtils";
+export { DeviationUtils } from "./utils/DeviationUtils";
+export {
+  formatPercent,
+  formatRatioPercent,
+  formatSignedPercent,
+} from "./utils/NumberFormat";
 export { default as TypeUtils } from "./utils/TypeUtils";
 export { default as UrlUtils } from "./utils/UrlUtils";
+export { default as ColorService } from "./services/ColorService";
+export { default as ServiceBase, DEFAULT_AXIOS_CONFIG } from "./services/ServiceBase";
+export type { HeaderProvider } from "./services/ServiceBase";
