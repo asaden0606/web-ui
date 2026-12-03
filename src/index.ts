@@ -21,6 +21,7 @@ export { default as NavIconTop } from "./components/nav/NavIconTop.vue";
 export { default as FileUpload } from "./components/FileUpload.vue";
 export { default as AttachFile } from "./components/AttachFile.vue";
 export { default as ModalSlot } from "./components/ModalSlot.vue";
+export { default as ConfirmModal } from "./components/ConfirmModal.vue";
 export { default as ReadMore } from "./components/ReadMore.vue";
 export { default as DataTable } from "./components/DataTable.vue";
 export { default as MessageCard } from "./components/MessageCard.vue";
