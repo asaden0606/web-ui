@@ -39,8 +39,10 @@
 ## 4. アーキテクチャとコード作成ルール
 
 - **ディレクトリ責務**:
-  - `src/components/`: 汎用 Vue 3 SFC プリミティブ（`Button`, `Checkbox`, `Ratio`, `FlextextArea`, `ArrowSelect`, `Ring`）
-  - `src/utils/`: 汎用 TypeScript ユーティリティ（`Arrays`, `DateUtils`, `TypeUtils`, `UrlUtils`）
+  - `src/components/`: 汎用 Vue 3 SFC プリミティブ・UI部品（`Button`, `Checkbox`, `Ratio`, `DataTable`, `AnalogClock`, `Auth*`, `NewsArticle*`, `BbsThreadList`, `Message*`, `ConfirmModal` 等）
+  - `src/services/`: 通信基盤・共通サービス（`ServiceBase`, `AuthService`, `BBSService`, `NewsService`, `ColorService`）
+  - `src/types/`: 共通UI・サービス型定義
+  - `src/utils/`: 汎用 TypeScript ユーティリティ（`Arrays`, `ClipboardUtils`, `DateText`, `DateUtils`, `NumberFormat`, `TypeUtils`, `UrlUtils` 等）
   - `src/assets/`: コンポーネント同梱アセット（`loading.gif` 等）
   - `src/index.ts`: ライブラリ外部公開エントリ
 - **実装規約**:
