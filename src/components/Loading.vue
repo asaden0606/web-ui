@@ -5,16 +5,18 @@ const props = withDefaults(
     state: number;
     loadingState?: number;
     readyState?: number;
+    color?: string;
   }>(),
   {
     loadingState: 0,
     readyState: 1,
+    color: "blue",
   }
 );
 </script>
 <template>
     <div v-if="state === props.loadingState" class="loading-container">
-        <Ring />
+        <Ring :color="props.color" />
     </div>
     <div v-if="state === props.readyState">
         <slot></slot>
