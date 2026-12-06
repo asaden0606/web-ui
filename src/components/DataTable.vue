@@ -2,6 +2,11 @@
 import { computed, nextTick, reactive, ref } from "vue";
 import { ArrowDown, ArrowUp, Filter, X } from "@lucide/vue";
 import Button from "./Button.vue";
+import {
+  collectFilterOptions,
+  formatFilterOptionLabel,
+  matchesRowFilter,
+} from "../utils/DataTableFilterUtils";
 import type {
   DataTableColumn,
   DataTableRow,
@@ -46,6 +51,7 @@ const emit = defineEmits<{
 const internalSortKey = ref(props.defaultSortKey);
 const internalSortOrder = ref<DataTableSortOrder>(props.defaultSortOrder);
 const internalFilters = reactive<Record<string, string>>({});
+const internalValueFilters = reactive<Record<string, Set<string> | null>>({});
 
 const activeSortKey = computed(() =>
   props.clientSide ? internalSortKey.value : props.sortKey
@@ -59,10 +65,79 @@ const activeFilters = computed(() =>
 
 const editingColumn = ref<DataTableColumn | null>(null);
 const draftFilterValue = ref("");
+const draftSelectedValues = ref<Set<string>>(new Set());
 const modalInputRef = ref<HTMLInputElement | null>(null);
 
 const isFiltered = (column: DataTableColumn) =>
-  Boolean(column.filtered || (activeFilters.value[column.key] ?? "").trim());
+  Boolean(
+    column.filtered ||
+      (activeFilters.value[column.key] ?? "").trim() ||
+      (props.clientSide && internalValueFilters[column.key] != null)
+  );
+
+const allFilterOptions = computed<string[]>(() => {
+  if (!props.clientSide || !editingColumn.value) return [];
+  return collectFilterOptions(
+    props.rows,
+    props.columns,
+    editingColumn.value.key,
+    internalFilters,
+    internalValueFilters
+  );
+});
+
+const visibleFilterOptions = computed<string[]>(() => {
+  const keyword = draftFilterValue.value.trim().toLowerCase();
+  if (!keyword) return allFilterOptions.value;
+  return allFilterOptions.value.filter(
+    (val) =>
+      val.toLowerCase().includes(keyword) ||
+      formatFilterOptionLabel(val).toLowerCase().includes(keyword)
+  );
+});
+
+const selectedVisibleCount = computed(
+  () =>
+    visibleFilterOptions.value.filter((val) =>
+      draftSelectedValues.value.has(val)
+    ).length
+);
+
+const isAllVisibleSelected = computed(
+  () =>
+    visibleFilterOptions.value.length > 0 &&
+    selectedVisibleCount.value === visibleFilterOptions.value.length
+);
+
+const isSomeVisibleSelected = computed(
+  () =>
+    selectedVisibleCount.value > 0 &&
+    selectedVisibleCount.value < visibleFilterOptions.value.length
+);
+
+const toggleSelectAllVisible = () => {
+  const next = new Set(draftSelectedValues.value);
+  if (isAllVisibleSelected.value) {
+    for (const val of visibleFilterOptions.value) {
+      next.delete(val);
+    }
+  } else {
+    for (const val of visibleFilterOptions.value) {
+      next.add(val);
+    }
+  }
+  draftSelectedValues.value = next;
+};
+
+const toggleFilterOption = (val: string) => {
+  const next = new Set(draftSelectedValues.value);
+  if (next.has(val)) {
+    next.delete(val);
+  } else {
+    next.add(val);
+  }
+  draftSelectedValues.value = next;
+};
 
 const displayRows = computed(() => {
   if (!props.clientSide) {
@@ -72,10 +147,11 @@ const displayRows = computed(() => {
   const filtered = props.rows.filter((row) =>
     props.columns.every((col) => {
       if (!col.filterable) return true;
-      const keyword = (internalFilters[col.key] ?? "").trim().toLowerCase();
-      if (!keyword) return true;
-      const value = String(row.cells[col.key] ?? "").toLowerCase();
-      return value.includes(keyword);
+      return matchesRowFilter(
+        row.cells[col.key],
+        internalFilters[col.key] ?? "",
+        internalValueFilters[col.key]
+      );
     })
   );
 
@@ -113,6 +189,16 @@ const openFilterModal = async (column: DataTableColumn) => {
   }
   editingColumn.value = column;
   draftFilterValue.value = activeFilters.value[column.key] ?? "";
+  if (props.clientSide) {
+    const existingSet = internalValueFilters[column.key];
+    if (existingSet) {
+      draftSelectedValues.value = new Set(existingSet);
+    } else if (draftFilterValue.value.trim()) {
+      draftSelectedValues.value = new Set(visibleFilterOptions.value);
+    } else {
+      draftSelectedValues.value = new Set(allFilterOptions.value);
+    }
+  }
   await nextTick();
   modalInputRef.value?.focus();
 };
@@ -123,11 +209,29 @@ const closeFilterModal = () => {
 
 const applyFilter = () => {
   if (!editingColumn.value) return;
+  const key = editingColumn.value.key;
   const val = draftFilterValue.value.trim();
+
   if (props.clientSide) {
-    internalFilters[editingColumn.value.key] = val;
+    const visible = visibleFilterOptions.value;
+    const checkedVisible = visible.filter((v) => draftSelectedValues.value.has(v));
+
+    if (!val && checkedVisible.length === allFilterOptions.value.length) {
+      internalFilters[key] = "";
+      internalValueFilters[key] = null;
+      emit("filter", key, "");
+    } else if (val && checkedVisible.length === visible.length) {
+      internalFilters[key] = val;
+      internalValueFilters[key] = null;
+      emit("filter", key, val);
+    } else {
+      internalFilters[key] = "";
+      internalValueFilters[key] = new Set(checkedVisible);
+      emit("filter", key, checkedVisible.join(","));
+    }
+  } else {
+    emit("filter", key, val);
   }
-  emit("filter", editingColumn.value.key, val);
   closeFilterModal();
 };
 
@@ -135,6 +239,7 @@ const clearFilter = () => {
   if (!editingColumn.value) return;
   if (props.clientSide) {
     internalFilters[editingColumn.value.key] = "";
+    internalValueFilters[editingColumn.value.key] = null;
   }
   emit("filter", editingColumn.value.key, "");
   closeFilterModal();
@@ -282,8 +387,39 @@ const columnClass = (key: string) =>
             :aria-label="`${editingColumn.label}で絞り込み`"
             type="search"
             class="modal-input"
-            placeholder="絞り込み文字列を入力..."
+            :placeholder="clientSide ? '候補を検索（文字列一致）...' : '絞り込み文字列を入力...'"
           />
+          <div v-if="clientSide" class="filter-checklist-section">
+            <div class="filter-checklist-header">
+              <label class="filter-option-item filter-select-all">
+                <input
+                  type="checkbox"
+                  :checked="isAllVisibleSelected"
+                  :indeterminate.prop="isSomeVisibleSelected"
+                  @change="toggleSelectAllVisible"
+                />
+                <span>{{ draftFilterValue.trim() ? '検索結果をすべて選択' : 'すべて選択' }}</span>
+              </label>
+              <span class="filter-count">{{ selectedVisibleCount }} / {{ visibleFilterOptions.length }}</span>
+            </div>
+            <div class="filter-options-list">
+              <label
+                v-for="opt in visibleFilterOptions"
+                :key="opt"
+                class="filter-option-item"
+              >
+                <input
+                  type="checkbox"
+                  :checked="draftSelectedValues.has(opt)"
+                  @change="toggleFilterOption(opt)"
+                />
+                <span class="filter-option-label">{{ formatFilterOptionLabel(opt) }}</span>
+              </label>
+              <div v-if="visibleFilterOptions.length === 0" class="filter-empty-options">
+                一致する候補がありません
+              </div>
+            </div>
+          </div>
           <div class="footer-actions">
             <Button type="button" :isPrimary="false" text="クリア" @click="clearFilter" />
             <Button type="submit" :isPrimary="true" text="適用" />
@@ -424,7 +560,7 @@ const columnClass = (key: string) =>
 }
 
 .ui-filter-modal {
-  width: 320px;
+  width: 340px;
   max-width: calc(100vw - 32px);
   background: var(--ui-bg-surface, #ffffff);
   color: var(--ui-text, #333333);
@@ -483,6 +619,77 @@ const columnClass = (key: string) =>
       color: var(--ui-text, #333333);
       background: var(--ui-bg, #ffffff);
       font-size: 0.9rem;
+    }
+
+    .filter-checklist-section {
+      display: flex;
+      flex-direction: column;
+      border: 1px solid var(--ui-border-light, #e5e7eb);
+      border-radius: 4px;
+      background: var(--ui-bg, #ffffff);
+      overflow: hidden;
+    }
+
+    .filter-checklist-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0.35rem 0.5rem;
+      border-bottom: 1px solid var(--ui-border-light, #e5e7eb);
+      background: var(--ui-bg-sub, #f9fafb);
+      font-size: 0.82rem;
+    }
+
+    .filter-select-all {
+      font-weight: 600;
+      padding: 0.15rem 0.2rem;
+    }
+
+    .filter-count {
+      color: var(--ui-text-sub, #666666);
+      font-size: 0.78rem;
+      white-space: nowrap;
+    }
+
+    .filter-options-list {
+      display: flex;
+      flex-direction: column;
+      max-height: 220px;
+      overflow-y: auto;
+      padding: 0.25rem 0.5rem;
+    }
+
+    .filter-option-item {
+      display: flex;
+      align-items: center;
+      gap: 0.45rem;
+      padding: 0.28rem 0.2rem;
+      border-radius: 3px;
+      font-size: 0.85rem;
+      cursor: pointer;
+
+      &:hover {
+        background: var(--ui-bg-sub, #f3f4f6);
+      }
+
+      input[type="checkbox"] {
+        margin: 0;
+        flex-shrink: 0;
+        cursor: pointer;
+        accent-color: var(--ui-primary, #974545);
+      }
+    }
+
+    .filter-option-label {
+      word-break: break-word;
+      line-height: 1.3;
+    }
+
+    .filter-empty-options {
+      padding: 0.75rem 0.5rem;
+      text-align: center;
+      font-size: 0.82rem;
+      color: var(--ui-text-sub, #666666);
     }
 
     .footer-actions {
