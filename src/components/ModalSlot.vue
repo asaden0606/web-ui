@@ -39,8 +39,9 @@ const onClose = () => {
 </template>
 <style lang='scss' scoped>
 .modal {
-  overflow-y: auto;
-  overscroll-behavior: contain;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
   max-height: calc(100vh - 40px);
   background: var(--ui-bg-surface, #ffffff);
   margin: auto;
@@ -51,6 +52,7 @@ const onClose = () => {
     display: flex;
     justify-content: space-between;
     align-items: center;
+    flex-shrink: 0;
     padding: 0.7em 1em 0.5em;
 
     .close-btn {
@@ -74,10 +76,15 @@ const onClose = () => {
   }
 
   hr {
+    flex-shrink: 0;
     margin: 0;
   }
 
   .content {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
     padding: 0.4em 1em 1em;
   }
 }
