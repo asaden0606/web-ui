@@ -11,7 +11,10 @@ export const toDateText = (value: unknown): string => {
   if (!value) return "";
   if (typeof value === "string") return value;
   if (DateTime.isDateTime(value)) return value.toISODate() || "";
-  if (value instanceof Date) return value.toISOString().slice(0, 10);
+  if (value instanceof Date) {
+    const dateTime = DateTime.fromJSDate(value, { zone: DISPLAY_ZONE });
+    return dateTime.isValid ? dateTime.toISODate() || "" : "";
+  }
   return String(value);
 };
 

@@ -47,7 +47,11 @@ export class AuthService extends ServiceBase {
 
   parseJwt(token: string) {
     try {
-      const base64Url = token.split(".")[1];
+      const parts = token.split(".");
+      if (parts.length !== 3) {
+        return null;
+      }
+      const base64Url = parts[1];
       const base64 = base64Url.replace(/-/g, "+").replace(/_/g, "/");
       const jsonPayload = decodeURIComponent(
         atob(base64)
@@ -68,14 +72,18 @@ export class AuthService extends ServiceBase {
     });
   }
 
+  public clearSession(): void {
+    localStorage.removeItem("token");
+    if (typeof window !== "undefined") {
+      window.dispatchEvent(new CustomEvent("auth-changed"));
+    }
+  }
+
   async logout() {
     try {
       await this.post<LogoutResponse>("auth/logout", {});
     } finally {
-      localStorage.removeItem("token");
-      if (typeof window !== "undefined") {
-        window.dispatchEvent(new CustomEvent("auth-changed"));
-      }
+      this.clearSession();
     }
   }
 

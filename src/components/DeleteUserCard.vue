@@ -32,10 +32,7 @@ const executeDelete = async () => {
     emit("success", "アカウントを削除しました");
     const isSelf = currentUserId === props.userId;
     if (isSelf) {
-      localStorage.removeItem("token");
-      if (typeof window !== "undefined") {
-        window.dispatchEvent(new CustomEvent("auth-changed"));
-      }
+      props.authService.clearSession();
     }
     emit("deleted", props.userId, isSelf);
   } catch (error) {
