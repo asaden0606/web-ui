@@ -16,3 +16,8 @@
 
 - [**ノウハウ集トップ (`トラブルシューティング・運用ノウハウ/README.md`)**](./トラブルシューティング・運用ノウハウ/README.md)
   - [01_ライブラリビルド・テーマ変数連携ノウハウ.md](./トラブルシューティング・運用ノウハウ/01_ライブラリビルド・テーマ変数連携ノウハウ.md): CSS Custom Properties フォールバック、`vite-plugin-dts` 型出力、`file:` 参照更新
+
+## 3. ルール・AIスキル
+
+- [**`GEMINI.md`**](../../GEMINI.md): Antigravity 向けプロジェクト運用・開発ルール（正本）
+- [**`.agents/skills/`**](../../.agents/skills/): オンデマンド実行スキル（`/test`, `/review-light`, `/review-full`, `/create-md`, `/implement-md`, `/save`, `/view-token`, `/refresh-md`, `/refresh-skill`）

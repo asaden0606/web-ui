@@ -52,7 +52,8 @@
 
 ---
 
-## 5. ドキュメント管理 (`doc/md/` & `.github/`)
+## 5. ドキュメント管理 (`doc/md/`, `.agents/skills/`, `.github/`)
 
 - **仕様書体系**: 詳細は [`doc/md/README.md`](./doc/md/README.md) を参照。実装を確認せず推測で書かず、事実と「要確認」を分離する。
+- **ワークスペース SKILL**: [`.agents/skills/`](./.agents/skills/)（`/test`, `/review-light`, `/review-full`, `/create-md`, `/implement-md`, `/save`, `/view-token`, `/refresh-md`, `/refresh-skill`）を活用する。
 - **ルールファイル保護**: `GEMINI.md` は **24,000 バイト未満**を維持し、`.github/instructions/` と `.gemini/instructions/` を維持・同期する。
