@@ -20,8 +20,12 @@ const userName = ref("");
 const email = ref("");
 const isAdmin = ref(false);
 
+const hasValidUserId = (userId: number | undefined | null): userId is number => {
+  return typeof userId === "number" && Number.isInteger(userId) && userId >= 0;
+};
+
 const isOk = computed(() => {
-  return !!(props.userId && userName.value.trim() && email.value.trim());
+  return !!(hasValidUserId(props.userId) && userName.value.trim() && email.value.trim());
 });
 
 const onEdit = async (finish: () => void) => {
@@ -49,7 +53,7 @@ let profileRequestSeq = 0;
 watch(
   () => props.userId,
   async (userId) => {
-    if (!userId) return;
+    if (!hasValidUserId(userId)) return;
     const seq = ++profileRequestSeq;
     try {
       const json = await props.authService.getProfile(userId);

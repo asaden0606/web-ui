@@ -36,6 +36,7 @@ export { default as EditPasswordCard } from "./components/EditPasswordCard.vue";
 export { default as EditProfileCard } from "./components/EditProfileCard.vue";
 export { default as DeleteUserCard } from "./components/DeleteUserCard.vue";
 export { default as BbsThreadList } from "./components/BbsThreadList.vue";
+export { default as PasswordStrengthMeter } from "./components/PasswordStrengthMeter.vue";
 
 export type { CardVariant } from "./components/Card.vue";
 export type {
@@ -72,6 +73,11 @@ export {
 } from "./utils/NumberFormat";
 export { default as TypeUtils } from "./utils/TypeUtils";
 export { default as UrlUtils } from "./utils/UrlUtils";
+export { evaluatePasswordStrength } from "./utils/PasswordStrength";
+export type {
+  PasswordStrengthLevel,
+  PasswordStrengthResult,
+} from "./utils/PasswordStrength";
 export { default as ColorService } from "./services/ColorService";
 export { AuthService } from "./services/AuthService";
 export { BBSService } from "./services/BBSService";

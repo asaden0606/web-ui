@@ -44,7 +44,7 @@ const executeDelete = async () => {
 const showInlineConfirm = ref(false);
 
 const onDelete = () => {
-  if (!props.userId) {
+  if (typeof props.userId !== "number" || !Number.isInteger(props.userId) || props.userId < 0) {
     return;
   }
   const msg = "本当にアカウントを削除しますか？\nこの操作は元に戻せません。";

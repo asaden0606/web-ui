@@ -1,6 +1,7 @@
 <script lang="ts" setup>
 import { computed, ref } from "vue";
 import Button from "./Button.vue";
+import PasswordStrengthMeter from "./PasswordStrengthMeter.vue";
 
 const props = withDefaults(
   defineProps<{
@@ -96,6 +97,7 @@ const onSubmit = () => {
         autocomplete="new-password"
         class="auth-input"
       />
+      <PasswordStrengthMeter :password="password" />
     </div>
 
     <div class="auth-field">

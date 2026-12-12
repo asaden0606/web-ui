@@ -4,6 +4,7 @@ import { Lock } from "@lucide/vue";
 import type { AuthService } from "../services/AuthService";
 import Card from "./Card.vue";
 import SendButton from "./SendButton.vue";
+import PasswordStrengthMeter from "./PasswordStrengthMeter.vue";
 
 const props = defineProps<{
   userId: number;
@@ -68,6 +69,7 @@ const onChange = async (finish: () => void) => {
         autocomplete="new-password"
         required
       />
+      <PasswordStrengthMeter :password="password" />
     </div>
 
     <div class="ui-form-row">
