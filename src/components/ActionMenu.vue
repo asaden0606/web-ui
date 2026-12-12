@@ -131,6 +131,7 @@ onUnmounted(() => {
         v-if="isOpen"
         ref="menuRef"
         class="action-menu-popup"
+        data-ui-action-menu
         :style="menuStyle"
         role="menu"
         @click.stop
@@ -163,7 +164,7 @@ onUnmounted(() => {
 </style>
 
 <style lang="scss">
-.action-menu-popup {
+.action-menu-popup[data-ui-action-menu] {
   min-width: 11.5rem;
   padding: 0.35rem 0;
   background-color: var(--ui-btn-sub-bg, #ffffff);

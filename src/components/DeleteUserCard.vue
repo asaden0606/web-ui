@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { computed } from "vue";
+import { computed, ref } from "vue";
 import { AlertTriangle, Trash } from "@lucide/vue";
 import type { AuthService } from "../services/AuthService";
 import Button from "./Button.vue";
@@ -41,6 +41,8 @@ const executeDelete = async () => {
   }
 };
 
+const showInlineConfirm = ref(false);
+
 const onDelete = () => {
   if (!props.userId) {
     return;
@@ -48,9 +50,14 @@ const onDelete = () => {
   const msg = "本当にアカウントを削除しますか？\nこの操作は元に戻せません。";
   if (props.confirmHandler) {
     props.confirmHandler(msg, executeDelete);
-  } else if (typeof window !== "undefined" && window.confirm(msg)) {
-    void executeDelete();
+  } else {
+    showInlineConfirm.value = true;
   }
+};
+
+const confirmInlineDelete = async () => {
+  showInlineConfirm.value = false;
+  await executeDelete();
 };
 </script>
 
@@ -63,6 +70,14 @@ const onDelete = () => {
     <div class="ui-alert-danger">
       <AlertTriangle :size="20" style="flex-shrink: 0" />
       <span>{{ warningText }}</span>
+    </div>
+
+    <div v-if="showInlineConfirm" class="ui-inline-confirm" role="alertdialog" aria-label="アカウント削除確認">
+      <span>本当にアカウントを削除しますか？この操作は元に戻せません。</span>
+      <div class="ui-inline-confirm-actions">
+        <Button :isPrimary="false" text="キャンセル" @click="showInlineConfirm = false" />
+        <Button text="削除を実行" @click="confirmInlineDelete" />
+      </div>
     </div>
 
     <template #footer>
@@ -79,9 +94,26 @@ const onDelete = () => {
   padding: 0.75rem 1rem;
   border-radius: 6px;
   background: rgba(217, 83, 79, 0.1);
-  border: 1px solid var(--ui-danger, #d9534f);
-  color: var(--ui-danger, #d9534f);
+  border: 1px solid var(--ui-danger, var(--ui-status-danger, #d9534f));
+  color: var(--ui-danger, var(--ui-status-danger, #d9534f));
   font-size: 0.9rem;
   line-height: 1.5;
+}
+
+.ui-inline-confirm {
+  margin-top: 0.75rem;
+  padding: 0.75rem;
+  border: 1px solid var(--ui-danger, var(--ui-status-danger, #d9534f));
+  border-radius: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  font-size: 0.88rem;
+}
+
+.ui-inline-confirm-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
 }
 </style>
