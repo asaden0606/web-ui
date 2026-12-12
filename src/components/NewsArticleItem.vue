@@ -52,15 +52,16 @@ const resolvedImageUrl = computed(() => {
   const image = props.article.imageUrl;
   if (!image) return null;
 
-  if (image.startsWith("http://") || image.startsWith("https://")) {
-    return image;
+  const safeDirect = UrlUtils.safeHttpUrl(image);
+  if (safeDirect) {
+    return safeDirect;
   }
-  if (!image.startsWith("/")) {
+  if (!image.startsWith("/") || image.startsWith("//")) {
     return null;
   }
 
   try {
-    return new URL(props.article.url).origin + image;
+    return UrlUtils.safeHttpUrl(new URL(props.article.url).origin + image);
   } catch {
     return null;
   }

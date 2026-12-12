@@ -6,8 +6,8 @@ const vfm = useVfm()
 const p = withDefaults(defineProps<{
   name: string;
   title: string;
-  width: string;
-  height: string;
+  width?: string;
+  height?: string;
 }>(), { width: "400px", height: "80vh" });
 
 const emit = defineEmits<{

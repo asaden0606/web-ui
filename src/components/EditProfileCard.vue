@@ -44,16 +44,21 @@ const isCurrentUserAdmin = computed(() => {
   return !!props.authService.getUserDataFromToken()?.isAdmin;
 });
 
+let profileRequestSeq = 0;
+
 watch(
   () => props.userId,
   async (userId) => {
     if (!userId) return;
+    const seq = ++profileRequestSeq;
     try {
       const json = await props.authService.getProfile(userId);
+      if (seq !== profileRequestSeq) return;
       email.value = json.email || "";
       userName.value = json.userName || "";
       isAdmin.value = !!json.isAdmin;
     } catch (error) {
+      if (seq !== profileRequestSeq) return;
       emit("error", error);
     }
   },

@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+import { computed } from "vue";
 import { AlertTriangle, Trash } from "@lucide/vue";
 import type { AuthService } from "../services/AuthService";
 import Button from "./Button.vue";
@@ -24,13 +25,13 @@ const emit = defineEmits<{
   error: [error: unknown];
 }>();
 
-const currentUserId = props.authService.getUserDataFromToken()?.userId;
+const currentUserId = computed(() => props.authService.getUserDataFromToken()?.userId);
 
 const executeDelete = async () => {
   try {
     await props.authService.deleteUser(props.userId);
     emit("success", "アカウントを削除しました");
-    const isSelf = currentUserId === props.userId;
+    const isSelf = currentUserId.value === props.userId;
     if (isSelf) {
       props.authService.clearSession();
     }

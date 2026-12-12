@@ -5,6 +5,7 @@ import Button from "./Button.vue";
 import MenuHamburger from "./MenuHamburger.vue";
 import MessageEditor from "./MessageEditor.vue";
 import SendButton from "./SendButton.vue";
+import UrlUtils from "../utils/UrlUtils";
 import type { HamburgerItem } from "../types/HamburgerItem";
 import type { MessageEditorAttachment } from "../types/MessageEditor";
 
@@ -129,7 +130,12 @@ const messageParts = computed<MessagePart[]>(() => {
     if (match.index > cursor) {
       parts.push({ type: "text", text: props.text.slice(cursor, match.index) });
     }
-    parts.push({ type: "link", text: match[0] });
+    const safeLink = UrlUtils.safeHttpUrl(match[0]);
+    parts.push(
+      safeLink
+        ? { type: "link", text: safeLink }
+        : { type: "text", text: match[0] }
+    );
     cursor = match.index + match[0].length;
   }
 

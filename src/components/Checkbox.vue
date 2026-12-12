@@ -3,7 +3,7 @@ import { computed } from "vue";
 
 const props = withDefaults(
   defineProps<{
-    checked: boolean;
+    checked?: boolean;
   }>(),
   {
     checked: false // デフォルト値を指定

@@ -11,6 +11,14 @@ import type {
   UserData,
 } from "../types/auth";
 
+export interface JwtPayload {
+  userName?: string;
+  userId?: number | string;
+  isAdmin?: boolean;
+  exp?: number;
+  [key: string]: unknown;
+}
+
 export class AuthService extends ServiceBase {
   public isTokenValid(): boolean {
     const token = localStorage.getItem("token");
@@ -45,7 +53,7 @@ export class AuthService extends ServiceBase {
     };
   }
 
-  parseJwt(token: string) {
+  parseJwt(token: string): JwtPayload | null {
     try {
       const parts = token.split(".");
       if (parts.length !== 3) {
@@ -59,7 +67,8 @@ export class AuthService extends ServiceBase {
           .map((c) => "%" + ("00" + c.charCodeAt(0).toString(16)).slice(-2))
           .join("")
       );
-      return JSON.parse(jsonPayload);
+      const parsed: unknown = JSON.parse(jsonPayload);
+      return parsed && typeof parsed === "object" ? (parsed as JwtPayload) : null;
     } catch {
       return null;
     }

@@ -40,7 +40,7 @@ const selected = computed(() => {
   height: 3.2em;
   align-items: center;
   flex-wrap: nowrap;
-  border-bottom: solid 1px var(--ui-btn-main-font, #ffffff);
+  border-bottom: solid 1px var(--ui-border-light, #e5e7eb);
   padding-top: 0.5em;
   padding-bottom: 0.5em;
 
